@@ -1,10 +1,29 @@
 #!/bin/bash
+# Upgrades the system packages, then updates the dotfiles and installs the changes.
 
-if [[ $(id -u) != 0 ]]; then
-	sudo $0
-else
-	apt update
-	apt upgrade
-	apt autoremove -y
-	apt autoclean -y
-fi
+dotfiles_dir="$HOME/.dotfiles"
+
+# Everything is in a function, so bash has read the whole script before git pull replaces it
+main() {
+    # The dotfiles belong to the user: only apt runs as root
+    if [ "$(id -u)" -eq 0 ] && [ -n "$SUDO_USER" ]; then
+        echo "Run upgrade without sudo: it asks for the password when needed."
+        exit 1
+    fi
+
+    # --- system packages ----------------------------------------------------------
+    sudo sh -c 'apt update; apt upgrade; apt autoremove -y; apt autoclean -y'
+
+    # --- dotfiles -----------------------------------------------------------------
+    # --ff-only: never merge or overwrite local work, stop instead
+    echo "Updating dotfiles..."
+    if ! git -C "$dotfiles_dir" pull --ff-only; then
+        echo "Dotfiles not updated: check $dotfiles_dir and run upgrade again."
+        exit 1
+    fi
+
+    "$dotfiles_dir/install.sh"
+}
+
+main
+exit
