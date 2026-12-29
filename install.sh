@@ -99,3 +99,8 @@ if [ -d "$HOME/.tmux/plugins/tpm/.git" ]; then
 else
     git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
 fi
+
+# --- tmux plugins -------------------------------------------------------------
+# installs the plugins listed in .tmux.conf, skipping the ones already there
+"$HOME/.tmux/plugins/tpm/bin/install_plugins" ||
+    echo "Some tmux plugins could not be installed: open tmux and press prefix + I to retry."
