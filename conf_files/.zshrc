@@ -1,3 +1,9 @@
+# Drop duplicate entries, e.g. those inherited from a parent shell
+typeset -U path PATH fpath FPATH
+
+# Personal completions (e.g. deno). Must stay before oh-my-zsh, which runs compinit
+[ -d "$HOME/.zsh/completions" ] && fpath=("$HOME/.zsh/completions" $fpath)
+
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
@@ -104,8 +110,8 @@ export LANG=it_IT.UTF-8
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
 # Source aliases, functions
-for dotfile in $(find ~/.dotfiles/system); do
-    [ -f "$dotfile" ] && source "$dotfile"
+for dotfile in ~/.dotfiles/system/*(N-.); do
+    source "$dotfile"
 done
 
 # Source local configurations
@@ -116,7 +122,28 @@ echo ""
 toilet -t -f slant -F gay $(hostname)
 
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+    # --no-use skips the slow activation of the default node version...
+    \. "$NVM_DIR/nvm.sh" --no-use
+    [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
-export TERM=xterm-256color
+    # ...which is added to PATH here. Aliases like "lts/*" still need nvm to resolve them
+    nvm_default="$(cat "$NVM_DIR/alias/default" 2>/dev/null)"
+    nvm_default="$NVM_DIR/versions/node/v${nvm_default#v}/bin"
+    if [ -d "$nvm_default" ]; then
+        export NVM_BIN="$nvm_default" PATH="$nvm_default:$PATH"
+    else
+        nvm use --silent default >/dev/null 2>&1
+    fi
+    unset nvm_default
+fi
+
+# Inside tmux, keep the TERM set by tmux (default-terminal)
+if [ -z "$TMUX" ]; then export TERM=xterm-256color; fi
+
+# Install Ruby Gems to ~/gems
+export GEM_HOME="$HOME/gems"
+export PATH="$HOME/gems/bin:$PATH"
+
+# Deno
+if [ -s "$HOME/.deno/env" ]; then . "$HOME/.deno/env"; fi
